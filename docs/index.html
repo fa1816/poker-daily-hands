@@ -13,6 +13,7 @@
       --border: #e2e8f0;
       --primary: #2563eb;
       --high: #0f766e;
+      --ultra: #7c3aed;
     }
     * { box-sizing: border-box; }
     body {
@@ -58,6 +59,7 @@
       font-weight: 600;
     }
     .stake-btn.stake-high { background: var(--high); }
+    .stake-btn.stake-ultra { background: var(--ultra); }
     .stake-btn span { opacity: 0.9; font-weight: 400; }
     .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
   </style>
@@ -66,7 +68,7 @@
   <div class="container">
     <div class="hero">
       <h1>PokerBankrollTracker 每日公开牌局汇总</h1>
-      <p>每天北京时间 00:30 自动抓取前一日 50/100 与 100/200 级别公开牌局</p>
+      <p>每天北京时间 00:30 自动抓取前一日 50/100、100/200 及 200/400+ 级别公开牌局</p>
     </div>
     <div class="days-list">
       <div class="day-card">
@@ -75,10 +77,11 @@
         <div class="day-links">
           <a href="poker_50_100_2026-12-30.html" class="stake-btn">50/100 级别 <span>(30 局)</span></a>
           <a href="poker_100_200_2026-12-30.html" class="stake-btn stake-high">100/200 级别 <span>(13 局)</span></a>
+          <a href="poker_200_400_plus_2026-12-30.html" class="stake-btn stake-ultra">200/400+ 级别 <span>(2 局)</span></a>
         </div>
       </div>
     </div>
-    <div class="footer">最近更新：2026-12-31 21:17:44 UTC+8</div>
+    <div class="footer">最近更新：2026-12-31 21:39:08 UTC+8</div>
   </div>
 </body>
 </html>
