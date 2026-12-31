@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PokerBankrollTracker 公开牌局汇总 · 50/100 (2026-12-31)</title>
+  <script>document.documentElement.classList.add('js-enabled');</script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #f59e0b;
+      --seen-bg: #f1f5f9;
+      --seen-text: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .nav-back {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .nav-back:hover { text-decoration: underline; }
+    .header {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .header h1 { margin: 0 0 6px 0; font-size: 20px; font-weight: 700; }
+    .summary-meta { color: var(--muted); font-size: 14px; }
+    .summary-meta strong { color: var(--text); }
+
+    .js-only { display: none; }
+    .js-enabled .js-only { display: revert; }
+    .js-enabled .toolbar.js-only { display: flex; }
+
+    .toolbar {
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-next {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-next:hover { background: var(--primary-hover); }
+    .filter-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .filter-btn {
+      background: #fff;
+      border: none;
+      border-right: 1px solid var(--border);
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .filter-btn:last-child { border-right: none; }
+    .filter-btn.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+    .btn-reset {
+      background: #fff;
+      color: #ef4444;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-reset:hover { background: #fef2f2; }
+    .stats-badge {
+      font-size: 14px;
+      font-weight: 600;
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .table-wrap {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+    tr.hand-row:hover { background: #f8fafc; }
+    tr.hand-row.is-seen { background: var(--seen-bg); color: var(--seen-text); }
+    tr.hand-row.is-seen .card { opacity: 0.65; }
+    tr.hand-row.is-hidden { display: none; }
+
+    .card {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      margin-right: 2px;
+    }
+    .suit-black { color: #0f172a; }
+    .suit-red { color: #dc2626; }
+    .muted { color: var(--muted); }
+    .seen-cb { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+    .fav-btn {
+      background: none; border: none; font-size: 18px; cursor: pointer;
+      color: #94a3b8; padding: 2px 6px; line-height: 1;
+    }
+    .fav-btn.is-fav { color: var(--accent); }
+    .open-btn {
+      display: inline-block; padding: 5px 12px; background: var(--primary); color: #fff;
+      text-decoration: none; border-radius: 6px; font-size: 13px; font-weight: 500;
+    }
+    .open-btn:hover { background: var(--primary-hover); }
+    .empty-msg { text-align: center; color: var(--muted); padding: 32px 16px; }
+
+    @media (max-width: 720px) {
+      body { padding: 10px; }
+      th { display: none; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      tr.hand-row {
+        padding: 10px 12px; border-bottom: 1px solid var(--border);
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+      }
+      td { border: none; padding: 2px 0; width: auto; white-space: normal; }
+      .col-idx { font-weight: 700; }
+      .col-type { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+      .col-pot { margin-right: auto; font-weight: 600; }
+      .col-open { margin-left: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="index.html" class="nav-back">← 返回每日汇总目录</a>
+    <div class="header">
+      <h1>PokerBankrollTracker 公开牌局汇总 · 50/100 (2026-12-31)</h1>
+      <div class="summary-meta">
+        日期：<strong>2026-12-31 (UTC+8)</strong> ·
+        级别：<strong>50/100</strong> ·
+        公开牌局：<strong>23</strong> 局 ·
+        当日区间跳过私密牌局：<strong>243</strong> 局（私密页不显示盲注级别）
+      </div>
+    </div>
+
+    <div class="toolbar js-only" id="toolbar">
+      <div class="toolbar-left">
+        <button type="button" class="btn-next" id="btnNextUnseen">▶ 打开下一局未看</button>
+        <div class="filter-group" id="filterGroup">
+          <button type="button" class="filter-btn active" data-filter="all">全部</button>
+          <button type="button" class="filter-btn" data-filter="unseen">只看未看</button>
+          <button type="button" class="filter-btn" data-filter="fav">⭐ 只看收藏</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <span class="stats-badge" id="statsBadge">已看 0 / 23 · 收藏 0</span>
+        <button type="button" class="btn-reset" id="btnReset">重置进度</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>时间 (UTC+8)</th>
+            <th>Hand-ID</th>
+            <th>游戏类型与人数</th>
+            <th>Hero 底牌</th>
+            <th>Pot 底池</th>
+            <th class="js-only">已看</th>
+            <th class="js-only">收藏</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="handList">
+        <tr class="hand-row" data-hid="814091" data-url="https://pokerbankrolltracker.net/replayer/814091">
+          <td class="col-idx" data-label="序号">#1</td>
+          <td class="col-time" data-label="时间">00:12</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814091</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">9,750</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814091">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814091" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814091" target="_blank" rel="noopener" class="open-btn" data-hid="814091">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814100" data-url="https://pokerbankrolltracker.net/replayer/814100">
+          <td class="col-idx" data-label="序号">#2</td>
+          <td class="col-time" data-label="时间">00:28</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814100</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">2,250</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814100">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814100" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814100" target="_blank" rel="noopener" class="open-btn" data-hid="814100">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814106" data-url="https://pokerbankrolltracker.net/replayer/814106">
+          <td class="col-idx" data-label="序号">#3</td>
+          <td class="col-time" data-label="时间">00:40</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814106</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">6,250</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814106">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814106" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814106" target="_blank" rel="noopener" class="open-btn" data-hid="814106">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814107" data-url="https://pokerbankrolltracker.net/replayer/814107">
+          <td class="col-idx" data-label="序号">#4</td>
+          <td class="col-time" data-label="时间">00:43</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814107</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">3,000</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814107">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814107" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814107" target="_blank" rel="noopener" class="open-btn" data-hid="814107">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814108" data-url="https://pokerbankrolltracker.net/replayer/814108">
+          <td class="col-idx" data-label="序号">#5</td>
+          <td class="col-time" data-label="时间">00:44</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814108</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">3,650</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814108">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814108" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814108" target="_blank" rel="noopener" class="open-btn" data-hid="814108">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814121" data-url="https://pokerbankrolltracker.net/replayer/814121">
+          <td class="col-idx" data-label="序号">#6</td>
+          <td class="col-time" data-label="时间">01:05</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814121</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">4,900</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814121">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814121" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814121" target="_blank" rel="noopener" class="open-btn" data-hid="814121">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814133" data-url="https://pokerbankrolltracker.net/replayer/814133">
+          <td class="col-idx" data-label="序号">#7</td>
+          <td class="col-time" data-label="时间">01:15</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814133</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">3,000</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814133">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814133" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814133" target="_blank" rel="noopener" class="open-btn" data-hid="814133">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814134" data-url="https://pokerbankrolltracker.net/replayer/814134">
+          <td class="col-idx" data-label="序号">#8</td>
+          <td class="col-time" data-label="时间">01:16</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814134</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">1,550</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814134">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814134" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814134" target="_blank" rel="noopener" class="open-btn" data-hid="814134">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814157" data-url="https://pokerbankrolltracker.net/replayer/814157">
+          <td class="col-idx" data-label="序号">#9</td>
+          <td class="col-time" data-label="时间">02:03</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814157</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">6,650</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814157">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814157" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814157" target="_blank" rel="noopener" class="open-btn" data-hid="814157">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814173" data-url="https://pokerbankrolltracker.net/replayer/814173">
+          <td class="col-idx" data-label="序号">#10</td>
+          <td class="col-time" data-label="时间">02:29</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814173</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">4,850</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814173">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814173" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814173" target="_blank" rel="noopener" class="open-btn" data-hid="814173">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814395" data-url="https://pokerbankrolltracker.net/replayer/814395">
+          <td class="col-idx" data-label="序号">#11</td>
+          <td class="col-time" data-label="时间">09:22</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814395</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">34,100</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814395">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814395" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814395" target="_blank" rel="noopener" class="open-btn" data-hid="814395">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814425" data-url="https://pokerbankrolltracker.net/replayer/814425">
+          <td class="col-idx" data-label="序号">#12</td>
+          <td class="col-time" data-label="时间">11:19</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814425</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">17,300</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814425">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814425" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814425" target="_blank" rel="noopener" class="open-btn" data-hid="814425">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814276" data-url="https://pokerbankrolltracker.net/replayer/814276">
+          <td class="col-idx" data-label="序号">#13</td>
+          <td class="col-time" data-label="时间">12:52</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814276</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">32,950</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814276">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814276" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814276" target="_blank" rel="noopener" class="open-btn" data-hid="814276">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814458" data-url="https://pokerbankrolltracker.net/replayer/814458">
+          <td class="col-idx" data-label="序号">#14</td>
+          <td class="col-time" data-label="时间">13:10</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814458</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 3人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">8,050</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814458">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814458" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814458" target="_blank" rel="noopener" class="open-btn" data-hid="814458">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814461" data-url="https://pokerbankrolltracker.net/replayer/814461">
+          <td class="col-idx" data-label="序号">#15</td>
+          <td class="col-time" data-label="时间">13:20</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814461</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 3人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">16,100</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814461">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814461" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814461" target="_blank" rel="noopener" class="open-btn" data-hid="814461">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814318" data-url="https://pokerbankrolltracker.net/replayer/814318">
+          <td class="col-idx" data-label="序号">#16</td>
+          <td class="col-time" data-label="时间">14:35</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814318</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">2,100</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814318">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814318" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814318" target="_blank" rel="noopener" class="open-btn" data-hid="814318">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814493" data-url="https://pokerbankrolltracker.net/replayer/814493">
+          <td class="col-idx" data-label="序号">#17</td>
+          <td class="col-time" data-label="时间">15:04</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814493</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">4,350</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814493">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814493" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814493" target="_blank" rel="noopener" class="open-btn" data-hid="814493">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814513" data-url="https://pokerbankrolltracker.net/replayer/814513">
+          <td class="col-idx" data-label="序号">#18</td>
+          <td class="col-time" data-label="时间">16:17</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814513</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 8人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">18,100</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814513">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814513" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814513" target="_blank" rel="noopener" class="open-btn" data-hid="814513">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814522" data-url="https://pokerbankrolltracker.net/replayer/814522">
+          <td class="col-idx" data-label="序号">#19</td>
+          <td class="col-time" data-label="时间">16:57</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814522</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">8,750</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814522">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814522" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814522" target="_blank" rel="noopener" class="open-btn" data-hid="814522">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814535" data-url="https://pokerbankrolltracker.net/replayer/814535">
+          <td class="col-idx" data-label="序号">#20</td>
+          <td class="col-time" data-label="时间">17:56</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814535</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">3,750</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814535">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814535" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814535" target="_blank" rel="noopener" class="open-btn" data-hid="814535">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814551" data-url="https://pokerbankrolltracker.net/replayer/814551">
+          <td class="col-idx" data-label="序号">#21</td>
+          <td class="col-time" data-label="时间">18:50</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814551</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">11,500</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814551">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814551" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814551" target="_blank" rel="noopener" class="open-btn" data-hid="814551">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814568" data-url="https://pokerbankrolltracker.net/replayer/814568">
+          <td class="col-idx" data-label="序号">#22</td>
+          <td class="col-time" data-label="时间">19:59</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814568</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">13,025</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814568">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814568" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814568" target="_blank" rel="noopener" class="open-btn" data-hid="814568">打开</a>
+          </td>
+        </tr>
+        <tr class="hand-row" data-hid="814573" data-url="https://pokerbankrolltracker.net/replayer/814573">
+          <td class="col-idx" data-label="序号">#23</td>
+          <td class="col-time" data-label="时间">20:35</td>
+          <td class="col-hid" data-label="Hand-ID"><code>814573</code></td>
+          <td class="col-type" data-label="类型/人数">NL Holdem Cash Game · 9人</td>
+          <td class="col-cards" data-label="Hero 底牌"><span class="muted">-</span></td>
+          <td class="col-pot" data-label="Pot 底池">27,150</td>
+          <td class="col-seen js-only" data-label="已看">
+            <label class="seen-wrap" title="标记已看">
+              <input type="checkbox" class="seen-cb" data-hid="814573">
+            </label>
+          </td>
+          <td class="col-fav js-only" data-label="收藏">
+            <button type="button" class="fav-btn" data-hid="814573" title="收藏此局">☆</button>
+          </td>
+          <td class="col-open">
+            <a href="https://pokerbankrolltracker.net/replayer/814573" target="_blank" rel="noopener" class="open-btn" data-hid="814573">打开</a>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "pbt_progress_50_100_2026-12-31";
+      var totalHands = 23;
+      var currentFilter = "all";
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { seen: {}, fav: {} };
+          var parsed = JSON.parse(raw);
+          return { seen: parsed.seen || {}, fav: parsed.fav || {} };
+        } catch (e) {
+          return { seen: {}, fav: {} };
+        }
+      }
+
+      function saveState(state) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      var state = loadState();
+      var rows = Array.prototype.slice.call(document.querySelectorAll("tr.hand-row"));
+      var statsBadge = document.getElementById("statsBadge");
+
+      function render() {
+        var seenCount = 0;
+        var favCount = 0;
+        rows.forEach(function (row) {
+          var hid = row.getAttribute("data-hid");
+          var isSeen = !!state.seen[hid];
+          var isFav = !!state.fav[hid];
+          if (isSeen) seenCount++;
+          if (isFav) favCount++;
+          row.classList.toggle("is-seen", isSeen);
+          var cb = row.querySelector(".seen-cb");
+          if (cb) cb.checked = isSeen;
+          var favBtn = row.querySelector(".fav-btn");
+          if (favBtn) {
+            favBtn.classList.toggle("is-fav", isFav);
+            favBtn.textContent = isFav ? "★" : "☆";
+          }
+          var visible = true;
+          if (currentFilter === "unseen" && isSeen) visible = false;
+          if (currentFilter === "fav" && !isFav) visible = false;
+          row.classList.toggle("is-hidden", !visible);
+        });
+        if (statsBadge) {
+          statsBadge.textContent = "已看 " + seenCount + " / " + totalHands + " · 收藏 " + favCount;
+        }
+      }
+
+      document.getElementById("handList").addEventListener("change", function (e) {
+        if (e.target && e.target.classList.contains("seen-cb")) {
+          var hid = e.target.getAttribute("data-hid");
+          if (e.target.checked) state.seen[hid] = true;
+          else delete state.seen[hid];
+          saveState(state);
+          render();
+        }
+      });
+
+      document.getElementById("handList").addEventListener("click", function (e) {
+        var favBtn = e.target.closest ? e.target.closest(".fav-btn") : null;
+        if (favBtn) {
+          var hid = favBtn.getAttribute("data-hid");
+          if (state.fav[hid]) delete state.fav[hid];
+          else state.fav[hid] = true;
+          saveState(state);
+          render();
+          return;
+        }
+        var openBtn = e.target.closest ? e.target.closest(".open-btn") : null;
+        if (openBtn) {
+          var ohid = openBtn.getAttribute("data-hid");
+          state.seen[ohid] = true;
+          saveState(state);
+          render();
+        }
+      });
+
+      document.getElementById("filterGroup").addEventListener("click", function (e) {
+        var btn = e.target.closest ? e.target.closest(".filter-btn") : null;
+        if (!btn) return;
+        currentFilter = btn.getAttribute("data-filter") || "all";
+        Array.prototype.forEach.call(
+          document.querySelectorAll(".filter-btn"),
+          function (b) { b.classList.toggle("active", b === btn); }
+        );
+        render();
+      });
+
+      document.getElementById("btnNextUnseen").addEventListener("click", function () {
+        for (var i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var hid = row.getAttribute("data-hid");
+          if (!state.seen[hid]) {
+            var url = row.getAttribute("data-url");
+            state.seen[hid] = true;
+            saveState(state);
+            render();
+            row.scrollIntoView({ behavior: "smooth", block: "center" });
+            window.open(url, "_blank", "noopener");
+            return;
+          }
+        }
+        alert("太棒了，当前列表所有牌局都已看过！");
+      });
+
+      document.getElementById("btnReset").addEventListener("click", function () {
+        if (confirm("确定要重置本设备上的已看和收藏进度吗？")) {
+          state = { seen: {}, fav: {} };
+          saveState(state);
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

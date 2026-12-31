@@ -1,6 +1,13 @@
 {
   "days": [
     {
+      "date": "2026-12-31",
+      "count_50_100": 23,
+      "count_100_200": 11,
+      "count_200_400_plus": 5,
+      "private_skipped": 243
+    },
+    {
       "date": "2026-12-30",
       "count_50_100": 30,
       "count_100_200": 13,
@@ -8,5 +15,5 @@
       "private_skipped": 496
     }
   ],
-  "updated_at": "2026-12-31 21:39:08 UTC+8"
+  "updated_at": "2027-01-01 02:45:50 UTC+8"
 }
