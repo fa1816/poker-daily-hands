@@ -184,7 +184,7 @@ def format_pot(pot):
         return html.escape(str(pot))
 
 
-def build_hand_page_html(title, stakes_label, stakes_key, date_str, hands, private_skipped):
+def build_hand_page_html(title, stakes_label, stakes_key, date_str, hands, private_skipped, show_blinds=False):
     hands_sorted = sorted(hands, key=lambda x: (x["ts_ms"], x["hid"]))
     total = len(hands_sorted)
     storage_key = f"pbt_progress_{stakes_key}_{date_str}"
@@ -197,6 +197,8 @@ def build_hand_page_html(title, stakes_label, stakes_key, date_str, hands, priva
         g_type = html.escape(h["game_type"] or "-")
         seats = h["seats"]
         type_seats = f"{g_type} · {seats}人" if seats else g_type
+        if show_blinds and h.get("sb") is not None and h.get("bb") is not None:
+            type_seats = f"[{h['sb']}/{h['bb']}] {type_seats}"
         cards_html = format_cards_html(h.get("hero_cards", ""))
         pot_str = format_pot(h.get("pot", 0))
 
@@ -592,15 +594,18 @@ def build_index_html(manifest):
         d = item["date"]
         c50 = item.get("count_50_100", 0)
         c100 = item.get("count_100_200", 0)
+        c200 = item.get("count_200_400_plus", 0)
         priv = item.get("private_skipped", 0)
         f50 = f"poker_50_100_{d}.html"
         f100 = f"poker_100_200_{d}.html"
+        f200 = f"poker_200_400_plus_{d}.html"
         cards.append(f"""      <div class="day-card">
         <div class="day-title">{html.escape(d)} <span class="tz-tag">UTC+8</span></div>
         <div class="day-meta">跳过私密牌局：{priv} 局</div>
         <div class="day-links">
           <a href="{f50}" class="stake-btn">50/100 级别 <span>({c50} 局)</span></a>
           <a href="{f100}" class="stake-btn stake-high">100/200 级别 <span>({c100} 局)</span></a>
+          <a href="{f200}" class="stake-btn stake-ultra">200/400+ 级别 <span>({c200} 局)</span></a>
         </div>
       </div>""")
 
@@ -622,6 +627,7 @@ def build_index_html(manifest):
       --border: #e2e8f0;
       --primary: #2563eb;
       --high: #0f766e;
+      --ultra: #7c3aed;
     }}
     * {{ box-sizing: border-box; }}
     body {{
@@ -667,6 +673,7 @@ def build_index_html(manifest):
       font-weight: 600;
     }}
     .stake-btn.stake-high {{ background: var(--high); }}
+    .stake-btn.stake-ultra {{ background: var(--ultra); }}
     .stake-btn span {{ opacity: 0.9; font-weight: 400; }}
     .footer {{ text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }}
   </style>
@@ -675,7 +682,7 @@ def build_index_html(manifest):
   <div class="container">
     <div class="hero">
       <h1>PokerBankrollTracker 每日公开牌局汇总</h1>
-      <p>每天北京时间 00:30 自动抓取前一日 50/100 与 100/200 级别公开牌局</p>
+      <p>每天北京时间 00:30 自动抓取前一日 50/100、100/200 及 200/400+ 级别公开牌局</p>
     </div>
     <div class="days-list">
 {cards_html}
@@ -709,6 +716,8 @@ def run_scrape_for_date(target_date, docs_dir, data_dir):
     last_valid_hid = scan_start_hid
     hands_50_100 = []
     hands_100_200 = []
+    hands_200_400_plus = []
+    high_stakes_set = {(200, 400), (300, 600), (500, 1000), (1000, 2000)}
     consecutive_empty = 0
 
     hid = scan_start_hid
@@ -769,6 +778,8 @@ def run_scrape_for_date(target_date, docs_dir, data_dir):
                             hands_50_100.append(rec)
                         elif sb == 100 and bb == 200:
                             hands_100_200.append(rec)
+                        elif (sb, bb) in high_stakes_set:
+                            hands_200_400_plus.append(rec)
                     elif dt > end_dt:
                         consecutive_after += 1
                         if consecutive_after >= 10:
@@ -806,11 +817,22 @@ def run_scrape_for_date(target_date, docs_dir, data_dir):
         hands_100_200,
         private_skipped,
     )
+    html_200 = build_hand_page_html(
+        f"PokerBankrollTracker 公开牌局汇总 · 200/400+ ({target_date})",
+        "200/400+ (含 200/400、300/600、500/1000、1000/2000)",
+        "200_400_plus",
+        target_date,
+        hands_200_400_plus,
+        private_skipped,
+        show_blinds=True,
+    )
 
     with open(os.path.join(docs_dir, f"poker_50_100_{target_date}.html"), "w", encoding="utf-8") as f:
         f.write(html_50)
     with open(os.path.join(docs_dir, f"poker_100_200_{target_date}.html"), "w", encoding="utf-8") as f:
         f.write(html_100)
+    with open(os.path.join(docs_dir, f"poker_200_400_plus_{target_date}.html"), "w", encoding="utf-8") as f:
+        f.write(html_200)
 
     # Update state.json
     with open(state_path, "w", encoding="utf-8") as f:
@@ -828,6 +850,7 @@ def run_scrape_for_date(target_date, docs_dir, data_dir):
         "date": target_date,
         "count_50_100": len(hands_50_100),
         "count_100_200": len(hands_100_200),
+        "count_200_400_plus": len(hands_200_400_plus),
         "private_skipped": private_skipped,
     })
     manifest["days"] = sorted(days, key=lambda x: x["date"], reverse=True)
@@ -840,7 +863,7 @@ def run_scrape_for_date(target_date, docs_dir, data_dir):
         f.write(build_index_html(manifest))
 
     print(
-        f"Done {target_date}: 50/100={len(hands_50_100)}, 100/200={len(hands_100_200)}, priv={private_skipped}",
+        f"Done {target_date}: 50/100={len(hands_50_100)}, 100/200={len(hands_100_200)}, 200/400+={len(hands_200_400_plus)}, priv={private_skipped}",
         flush=True,
     )
 
