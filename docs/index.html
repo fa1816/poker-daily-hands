@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PokerBankrollTracker 每日公开牌局汇总</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --high: #0f766e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .hero h1 { margin: 0 0 6px 0; font-size: 22px; }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .day-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .tz-tag {
+      font-size: 12px; font-weight: 500; color: var(--muted);
+      background: #f1f5f9; padding: 2px 6px; border-radius: 6px; vertical-align: middle;
+    }
+    .day-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .day-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .stake-btn {
+      display: inline-block;
+      padding: 9px 16px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .stake-btn.stake-high { background: var(--high); }
+    .stake-btn span { opacity: 0.9; font-weight: 400; }
+    .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>PokerBankrollTracker 每日公开牌局汇总</h1>
+      <p>每天北京时间 00:30 自动抓取前一日 50/100 与 100/200 级别公开牌局</p>
+    </div>
+    <div class="days-list">
+      <div class="day-card">
+        <div class="day-title">2026-12-30 <span class="tz-tag">UTC+8</span></div>
+        <div class="day-meta">跳过私密牌局：496 局</div>
+        <div class="day-links">
+          <a href="poker_50_100_2026-12-30.html" class="stake-btn">50/100 级别 <span>(30 局)</span></a>
+          <a href="poker_100_200_2026-12-30.html" class="stake-btn stake-high">100/200 级别 <span>(13 局)</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer">最近更新：2026-12-31 13:01:00 UTC+8</div>
+  </div>
+</body>
+</html>
