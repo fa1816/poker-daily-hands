@@ -2,8 +2,8 @@ name: Daily Poker Hands Scrape
 
 on:
   schedule:
-    # 16:30 UTC = 00:30 UTC+8 (Beijing Time) every day
-    - cron: "30 16 * * *"
+    # 16:07 UTC = 00:07 UTC+8 (Beijing Time) every day
+    - cron: "7 16 * * *"
   workflow_dispatch:
     inputs:
       date:
